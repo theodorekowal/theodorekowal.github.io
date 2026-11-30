@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A hardware integration case study covering DeskDeck mechanics, PCB, ESP32-S3 firmware, software, and validation.">
+<title>DeskDeck | Theodore Kowal</title>
+<link rel="stylesheet" href="css/site.css">
+<script src="js/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><div class="wrap bar">
+<a class="wordmark" href="index.html">Theodore Kowal</a>
+<nav class="nav" aria-label="Main navigation"><a href="index.html">Home</a> <a href="deskdeck.html" aria-current="page">DeskDeck</a> <a href="about.html">About</a></nav>
+</div></header>
+<main id="main">
+<header class="hero case-hero"><div class="wrap hero-grid">
+  <div><p class="eyebrow">Independent engineering project</p><h1>DeskDeck</h1>
+  <p class="lead">A desktop control surface for live PC telemetry, media controls, and one-touch shortcuts.</p>
+  <p>I defined the system requirements and led the integration of a Waveshare touchscreen, ESP32-S3 firmware, a Windows companion, and a custom PCB and enclosure. The project moved from breadboard controls to a routed board and serviceable mechanical design.</p>
+  <a class="cta" href="#challenges">Explore the engineering decisions</a></div>
+  <figure class="hero-shot"><a href="assets/cad/control-assembly.png" data-enlarge><img src="assets/cad/control-assembly.png" alt="Angled display, macro-key opening, and rotary knob in the SolidWorks control assembly" width="1581" height="799" fetchpriority="high"></a><figcaption>SolidWorks control fit assembly · display and rotary control installed in the model</figcaption></figure>
+</div></header>
+<section class="spec-band"><div class="wrap">
+  <h2>Project specifications</h2>
+  <dl class="specs">
+    <div><dt>Display</dt><dd>5-inch Waveshare touchscreen</dd></div>
+    <div><dt>Controls</dt><dd>Eight mechanical macro-key positions</dd></div>
+    <div><dt>Rotary input</dt><dd>Encoder with pushbutton</dd></div>
+    <div><dt>Illumination</dt><dd>14 planned LEDs · 10 key-area, 4 knob</dd></div>
+    <div><dt>Controller</dt><dd>ESP32-S3</dd></div>
+    <div><dt>Electronics</dt><dd>Custom two-layer PCB</dd></div>
+    <div><dt>Scope</dt><dd>Independent multidisciplinary engineering project</dd></div>
+  </dl>
+  <p class="eyebrow">Engineering toolchain</p>
+  <ul class="chips"><li>SolidWorks</li><li>KiCad</li><li>Arduino C++</li><li>LVGL</li><li>Python</li><li>Git</li></ul>
+</div></section>
+<div class="wrap case-grid">
+<nav class="toc" aria-label="Case study sections">
+  <p class="eyebrow">On this page</p>
+  <a href="#architecture">System architecture</a><a href="#challenges">Engineering challenges</a>
+  <a href="#gallery">Design gallery</a><a href="#management">Development timeline</a>
+  <a href="#ai">AI-assisted workflow</a><a href="#validation">Validation and next steps</a>
+</nav>
+<div class="case">
+<section id="architecture">
+  <p class="eyebrow">Firmware and hardware integration</p><h2>One interface for desktop controls and telemetry</h2>
+  <p>The Windows companion samples CPU and RAM with psutil and reads NVIDIA GPU load, temperature, and VRAM with nvidia-smi. The Obsidian dashboard receives those values over USB serial and shows them on the touchscreen. V3 adds a HUD and Now Playing from Windows media sessions, including Spotify when it exposes a session. V4 builds its custom icons with native LVGL objects.</p>
+  <figure class="diagram architecture">
+    <div class="arch-row">
+      <div class="node"><strong>Windows PC</strong><span>Python companion reads system metrics and media sessions. It maps incoming events to media, volume, and application actions.</span></div>
+      <div class="bus"><strong>USB serial</strong><span>Telemetry and media state →</span><span>← Touch, key, and knob events</span></div>
+      <div class="node"><strong>Waveshare ESP32-S3</strong><span>Serial parser, input polling, and a 5-inch LVGL touchscreen with live metrics, media controls, and shortcuts.</span></div>
+    </div>
+    <div class="arch-branch"><strong>Shared I²C bus</strong><span>Touch controller and external AW9523 access are coordinated in firmware.</span></div>
+    <div class="arch-row local-io">
+      <div class="node"><strong>Breadboard firmware</strong><span>AW9523 input and LED modes. Five keys, encoder A/B and push, and five lighting channels.</span></div>
+      <div class="node planned"><strong>Custom control PCB</strong><span>Routed AW9523 input interface for eight keys and a wired panel encoder. The schematic plans a separate I²C LED-driver connection for fourteen LEDs.</span></div>
+    </div>
+    <figcaption>Obsidian firmware and companion code define the USB serial interface. The dashed box identifies the routed custom-board design awaiting hardware bring-up.</figcaption>
+  </figure>
+</section>
+<section id="challenges">
+  <p class="eyebrow">Design decisions</p><h2>Engineering challenges</h2>
+  <div class="challenge-list">
+    <article class="card"><h3>Clear the encoder without shifting the key stack</h3><dl>
+      <dt>Challenge</dt><dd>The original CAD stack placed the PCB top 5.00 mm below the switch seating plane. The modeled encoder extended 2.70 mm into the board envelope.</dd>
+      <dt>Decision</dt><dd>Preserve the key stack and give the panel-mounted encoder a local board cutout and wired connection. Lowering the whole board would change switch engagement and the LED-to-diffuser gap.</dd>
+      <dt>Verification</dt><dd>The cutout is present in the routed KiCad outline. The matched-revision assembly still needs a clearance and harness check.</dd>
+    </dl></article>
+    <article class="card"><h3>Register the PCB to the enclosure</h3><dl>
+      <dt>Challenge</dt><dd>A mounting-hole mate alone put the connector by the wrong row of bosses. The switch and LED locations also depended on front-to-back orientation.</dd>
+      <dt>Decision</dt><dd>Use the asymmetric mounting-hole pattern and connector side to establish orientation. Map the coordinate axes explicitly, then transfer the board as a registered STEP model.</dd>
+      <dt>Verification</dt><dd>The master audit documents a prealigned board reference. A later SolidWorks overlay shows the reliefs, key array, and encoder opening in the fit study. The four knob LED positions match the diffuser datum in the measured mapping. Recheck switch centers and connector clearance with the latest routed board.</dd>
+    </dl></article>
+    <article class="card"><h3>Keep touch and physical inputs responsive</h3><dl>
+      <dt>Challenge</dt><dd>The touch controller and AW9523 share an I²C bus. The firmware notes document timeouts during concurrent access.</dd>
+      <dt>Decision</dt><dd>Initialize the expander before LVGL starts and place physical-input polling under the LVGL adapter lock. Maintain a dashboard path when the expander is unavailable.</dd>
+      <dt>Verification</dt><dd>The V4 source retains that ordering and lock. Bench feedback documents a working control setup. A revision-tagged serial trace and extended repeat test would establish repeatability.</dd>
+    </dl></article>
+  </div>
+</section>
+<section id="gallery">
+  <p class="eyebrow">SolidWorks and KiCad</p><h2>Design gallery</h2>
+  <p>The display seats from the front and is retained by four removable tabs on a 111 × 63 mm pattern. A separate switch plate supports the 4 × 2 key array. Around the knob, a four-point diffuser carries light through individual ports in the opaque panel.</p>
+  <div class="gallery">
+    <figure class="media"><a href="assets/cad/internal-fit-study.png" data-enlarge><img src="assets/cad/internal-fit-study.png" alt="SolidWorks enclosure, switch plate, display, and offset PCB in an internal fit study" loading="lazy"></a><figcaption>Internal fit study · the offset PCB exposes the switch plate, knob location, and retained display.</figcaption></figure>
+    <figure class="media"><a href="assets/cad/registration-study.png" data-enlarge><img src="assets/cad/registration-study.png" alt="SolidWorks PCB overlay with switch centers, enclosure bosses, and encoder cutout" loading="lazy"></a><figcaption>Registration study · an earlier board export is overlaid on the key and encoder datums.</figcaption></figure>
+    <figure class="media"><a href="assets/cad/switch-plate.png" data-enlarge><img src="assets/cad/switch-plate.png" alt="Isometric SolidWorks view of the separate eight-position switch plate" loading="lazy"></a><figcaption>Switch plate · eight nominal 14 × 14 mm seats locate the mechanical switches.</figcaption></figure>
+    <figure class="media"><a href="assets/cad/display-retention.png" data-enlarge><img src="assets/cad/display-retention.png" alt="Interior of the enclosure showing four LCD retention brackets" loading="lazy"></a><figcaption>Enclosure interior · four removable tabs retain the display and leave a front insertion path.</figcaption></figure>
+    <figure class="media"><a href="assets/cad/encoder-underside.png" data-enlarge><img src="assets/cad/encoder-underside.png" alt="Encoder body and four light-pipe positions from inside the shell" loading="lazy"></a><figcaption>Encoder underside · housing depth and four light-pipe locations share the shaft datum.</figcaption></figure>
+    <figure class="media"><a href="assets/cad/diffuser.png" data-enlarge><img src="assets/cad/diffuser.png" alt="Isolated diffuser ring showing four projecting light pipes" loading="lazy"></a><figcaption>Diffuser detail · each integrated light pipe seats through its own panel port.</figcaption></figure>
+    <figure class="media"><a href="assets/pcb/board.png" data-enlarge><img src="assets/pcb/board.png" alt="Perspective rendering of the routed board with eight switch positions and a rotary encoder clearance cutout" loading="lazy"></a><figcaption>KiCad switch-side render · eight key locations, LED pads, and the local encoder opening.</figcaption></figure>
+    <figure class="media"><a href="assets/pcb/board-rear.png" data-enlarge><img src="assets/pcb/board-rear.png" alt="Perspective view of the DeskDeck PCB from the electronics side" loading="lazy"></a><figcaption>KiCad electronics-side render · connector and expander placement beneath the control surface.</figcaption></figure>
+    <figure class="media"><a href="assets/pcb/schematic.svg" data-enlarge><img src="assets/pcb/schematic.svg" alt="KiCad schematic overview showing inputs, illumination and board interfaces" loading="lazy"></a><figcaption>Schematic overview · switch inputs, panel encoder, and the planned lighting driver connection.</figcaption></figure>
+    <figure class="media"><a href="assets/pcb/front.svg" data-enlarge><img src="assets/pcb/front.svg" alt="Front copper routing and silkscreen on the DeskDeck PCB" loading="lazy"></a><figcaption>Front copper · switch positions, LED alignment, and board outline from the routed variant.</figcaption></figure>
+    <figure class="media"><a href="assets/pcb/rear.svg" data-enlarge><img src="assets/pcb/rear.svg" alt="Rear copper routing and component references as viewed from the electronics side" loading="lazy"></a><figcaption>Rear copper · expander fanout and connector placement, viewed from the back.</figcaption></figure>
+  </div>
+</section>
+<section id="management">
+  <p class="eyebrow">Project management</p><h2>Development timeline</h2>
+  <ol class="timeline">
+    <li><time datetime="2026-11-06">Nov 6–8</time><div><h3>Prove the software and breadboard interfaces</h3><p>Version the touchscreen, Python companion, and physical input path before consolidating them. Test lighting on five channels independently of the fourteen-LED board design.</p></div></li>
+    <li><time datetime="2026-11-18">Nov 18</time><div><h3>Define the display retention and service sequence</h3><p>Capture the LCD mounting pattern and fastener access as CAD requirements. Record insert length, connector clearance, and cable exits as physical dry-fit checks before committing to the print.</p></div></li>
+    <li><time datetime="2026-11-19">Nov 19–20</time><div><h3>Bring the control stack into one assembly</h3><p>Consolidate the shell, tray, switch plate, and registered PCB with Pack and Go. Document real component dimensions and preserve previous revisions. Use stock switch measurements for the early stack study and schedule a repeat with the intended Quinn switches.</p></div></li>
+    <li><time datetime="2026-11-24">Nov 23–24</time><div><h3>Route the board and preserve the fit reference</h3><p>Keep a separate fit-test assembly and compare routed board variants. Carry board and schematic checks forward as separate acceptance criteria for the electrical revision.</p></div></li>
+  </ol>
+  <p>Procurement follows the fit checks. The project records identify switches, inserts, screws, and LEDs that affect the mechanical or optical stack. Verify those parts on coupons and confirm harness clearance before committing to the complete print or an assembled board.</p>
+</section>
+<section id="ai">
+  <p class="eyebrow">Applied AI</p><h2>Human-directed engineering workflow</h2>
+  <p>I own the requirements, review the trade-offs, and decide which changes to accept. I use AI to break the work into tool-specific tasks, develop and troubleshoot candidate solutions, and carry dimensions and open checks between CAD, PCB, and firmware sessions.</p>
+  <ol class="workflow" aria-label="AI-assisted engineering workflow">
+    <li><strong>Own requirements</strong><span>Set the control layout and service constraints.</span></li>
+    <li><strong>Decompose the work</strong><span>Split mechanical, electrical, and firmware tasks.</span></li>
+    <li><strong>Hand off context</strong><span>Share revision, datums, dependencies, and exit checks.</span></li>
+    <li><strong>Implement with AI assistance</strong><span>Explore and develop changes in the working tools.</span></li>
+    <li><strong>Review technically</strong><span>Check mounting rows, connector side, and stack dimensions.</span></li>
+    <li><strong>Verify independently</strong><span>Use CAD rebuilds and interference checks, KiCad DRC, and bench measurements.</span></li>
+    <li><strong>Iterate and preserve revisions</strong><span>Snapshot sources and carry open acceptance checks forward.</span></li>
+  </ol>
+  <p>During PCB registration, an assistant proposed orientation changes. I pointed out that the P5 mounting hole was already aligned and used the connector’s position relative to the offset boss row to expose the real mismatch. That review redirected the handoff to a coordinate mapping and a registered export. The CAD and PCB work used AI assistance, with tool output and physical evidence supporting the engineering conclusions.</p>
+</section>
+<section id="validation">
+  <p class="eyebrow">Verification and validation</p><h2>What has been verified</h2>
+  <dl class="status">
+    <dt>Implemented</dt><dd>Obsidian V3 HUD and V4 LVGL icons, CPU/RAM and NVIDIA GPU metrics, Windows media-session integration, and firmware for five keys, a rotary encoder, and a five-channel LED chase, breathing, and reactive effects.</dd>
+    <dt>Bench evidence</dt><dd>Development notes and feedback report a working Waveshare/Obsidian breadboard setup and lighting bring-up. A host-side capture records an NVIDIA GPU query returning utilization, temperature, and VRAM. Feature-specific touchscreen and control recordings are still due.</dd>
+    <dt>Digitally verified</dt><dd>The standalone display and control fit models rebuilt and reported no solid interference under the recorded settings. The November 25 PCB and matching schematic report zero board-rule violations, unconnected items, and schematic-parity warnings. The November 24 RoutingComplete copy still reports seven parity warnings covering six mounting-hole footprints and one connector footprint mismatch, with five check types ignored. The latest schematic still contains conflicting LED-driver address annotations.</dd>
+    <dt>Measurements</dt><dd>The documented 5.00 mm figure is the nominal plate-to-board CAD stack. The archived 3.60 mm travel applies to earlier switches. Quinn travel will be included once a measurement record is available.</dd>
+    <dt>Prototype validation</dt><dd>An intermediate November 23 interference capture showed a PCB-to-shell overlap. Match the latest routed board to the fit assembly and rerun the check, then verify the real LCD, fasteners, switch retention, rotary push travel, wiring, and optical output on hardware.</dd>
+  </dl>
+  <h3>Physical prototype plan</h3>
+  <p>Use the Bambu Lab P2S with AMS for panel, switch-plate, LCD boss, and diffuser coupons. Check press-fit dimensions, fastener engagement, and light uniformity before printing the complete enclosure. Follow the mechanical dry fit with board bring-up and a recorded end-to-end test of input events, media actions, and touchscreen metrics.</p>
+</section>
+</div></div>
+<dialog class="lightbox" aria-labelledby="image-caption">
+  <div class="lightbox-bar"><p id="image-caption"></p><form method="dialog"><button>Close image</button></form></div>
+  <img alt="">
+  <a class="original-image">Open original image</a>
+</dialog>
+</main>
+<footer class="footer"><div class="wrap"><span>Theodore Kowal · Engineering Portfolio</span><a href="about.html">Education &amp; experience</a></div></footer>
+</body>
+</html>
